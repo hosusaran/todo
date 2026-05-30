@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>영어 단어 암기 앱</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Pretendard', 'Noto Sans KR', Arial, sans-serif;
+      background: #f4f7f3;
+      color: #26332a;
+      font-size: 18px;
+    }
+    header {
+      background: linear-gradient(135deg, #4f7f5f, #7aa982);
+      color: white;
+      padding: 28px 18px;
+      text-align: center;
+    }
+    header h1 { margin: 0; font-size: 32px; }
+    header p { margin: 10px 0 0; font-size: 18px; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 18px; }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin: 18px 0;
+    }
+    button, select, input, textarea {
+      font-family: inherit;
+      font-size: 18px;
+      border-radius: 14px;
+      border: 1px solid #cdd8ce;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      padding: 16px 18px;
+      background: #567e60;
+      color: white;
+      font-weight: 700;
+      box-shadow: 0 4px 10px rgba(0,0,0,.08);
+    }
+    button:hover { filter: brightness(.95); }
+    .tab-btn { background: #e3ebe3; color: #26332a; }
+    .tab-btn.active { background: #567e60; color: white; }
+    .card {
+      background: white;
+      border-radius: 22px;
+      padding: 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 24px rgba(31,55,37,.08);
+    }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    label { display: block; font-weight: 800; margin-bottom: 8px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 14px;
+      background: #fbfdfb;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .word-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .word-card {
+      border: 1px solid #dce5dc;
+      border-radius: 18px;
+      padding: 18px;
+      background: #fbfdfb;
+    }
+    .word-card h3 { margin: 0 0 8px; font-size: 26px; color: #34543c; }
+    .badge {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #e8f0e7;
+      margin: 4px 4px 4px 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .important { background: #fff0bf; }
+    .wrong { background: #ffe1df; }
+    .ok { background: #dff2e3; }
+    .big-number { font-size: 42px; font-weight: 900; color: #4f7f5f; }
+    .quiz-box { text-align: center; }
+    .question { font-size: 34px; font-weight: 900; margin: 20px 0; }
+    .options { display: grid; gap: 12px; margin-top: 18px; }
+    .option-btn { background: #eef5ee; color: #26332a; text-align: left; }
+    .option-btn.selected { background: #567e60; color: white; }
+    .danger { background: #b84a4a; }
+    .sub { background: #6f7f8f; }
+    .download { background: #2f6f91; }
+    .notice {
+      padding: 14px;
+      border-radius: 16px;
+      background: #fff8da;
+      margin: 12px 0;
+      font-weight: 700;
+    }
+    table { width: 100%; border-collapse: collapse; background: white; }
+    th, td { padding: 12px; border-bottom: 1px solid #dde5dd; text-align: left; }
+    th { background: #edf4ed; }
+    canvas { max-height: 300px; }
+    @media (max-width: 760px) {
+      body { font-size: 17px; }
+      header h1 { font-size: 26px; }
+      .tabs, .grid, .grid3 { grid-template-columns: 1fr; }
+      button { width: 100%; }
+      .question { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>영어 단어 암기 앱</h1>
+    <p>단어를 추가하고, 시험을 보고, 틀린 단어를 다시 복습하세요.</p>
+  </header>
+
+  <main class="wrap">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('home', this)">홈</button>
+      <button class="tab-btn" onclick="showTab('list', this)">단어 목록</button>
+      <button class="tab-btn" onclick="showTab('add', this)">단어 추가</button>
+      <button class="tab-btn" onclick="showTab('quiz', this)">단어 시험</button>
+      <button class="tab-btn" onclick="showTab('stats', this); renderStats();">시험 통계</button>
+    </div>
+
+    <section id="home" class="section active">
+      <div class="card">
+        <h2>오늘의 학습 단어</h2>
+        <div id="todayWords" class="word-list"></div>
+      </div>
+      <div class="grid3">
+        <button onclick="showTabById('add')">새 단어 추가</button>
+        <button onclick="showTabById('quiz')">시험 시작</button>
+        <button onclick="showTabById('list')">정오표 보기</button>
+      </div>
+    </section>
+
+    <section id="list" class="section">
+      <div class="card">
+        <h2>단어 목록 정렬 및 검색</h2>
+        <div class="grid3">
+          <div>
+            <label>검색</label>
+            <input id="searchInput" placeholder="예: apple, 사과" oninput="renderWords()" />
+          </div>
+          <div>
+            <label>정렬</label>
+            <select id="sortSelect" onchange="renderWords()">
+              <option value="new">최신 등록순</option>
+              <option value="alpha">알파벳순</option>
+              <option value="korean">가나다순</option>
+              <option value="level">난이도순</option>
+              <option value="wrong">오답 많은 순</option>
+              <option value="memorized">암기 완료 여부</option>
+              <option value="category">카테고리별</option>
+            </select>
+          </div>
+          <div>
+            <label>필터</label>
+            <select id="filterSelect" onchange="renderWords()">
+              <option value="all">전체 단어</option>
+              <option value="memorized">암기 완료 단어</option>
+              <option value="notMemorized">미암기 단어</option>
+              <option value="wrong">오답 단어</option>
+              <option value="important">중요 단어</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>단어 카드</h2>
+        <div id="wordList" class="word-list"></div>
+      </div>
+      <div class="card">
+        <h2>정오표</h2>
+        <div id="wrongNote"></div>
+      </div>
+    </section>
+
+    <section id="add" class="section">
+      <div class="card">
+        <h2>새로운 단어 추가</h2>
+        <div id="addMsg"></div>
+        <div class="grid">
+          <div><label>영어 단어</label><input id="word" placeholder="예: courage" /></div>
+          <div><label>한글 뜻</label><input id="meaning" placeholder="예: 용기" /></div>
+          <div><label>카테고리</label><select id="category"><option>초급</option><option>중급</option><option>고급</option><option>여행 영어</option><option>비즈니스 영어</option><option>시험 대비</option></select></div>
+          <div><label>중요도</label><select id="importance"><option>보통</option><option>중요</option><option>매우 중요</option></select></div>
+          <div><label>난이도</label><select id="level"><option>초급</option><option>중급</option><option>고급</option></select></div>
+          <div><label>암기 여부</label><select id="memorized"><option value="false">미암기</option><option value="true">암기 완료</option></select></div>
+        </div>
+        <label style="margin-top:16px;">예문</label>
+        <textarea id="example" placeholder="예: She showed great courage."></textarea>
+        <button onclick="addWord()">저장하기</button>
+      </div>
+    </section>
+
+    <section id="quiz" class="section">
+      <div class="card">
+        <h2>단어 시험 설정</h2>
+        <div class="grid3">
+          <div><label>시험 유형</label><select id="quizType"><option value="meaning">뜻 맞히기</option><option value="word">영어 단어 맞히기</option><option value="random">랜덤 시험</option><option value="wrong">정오표 시험</option></select></div>
+          <div><label>문제 수</label><select id="quizCount"><option value="5">5문제</option><option value="10">10문제</option><option value="20">20문제</option><option value="all">전체 문제</option></select></div>
+          <div><label>문제 방식</label><select id="answerMode"><option value="choice">객관식</option><option value="text">주관식</option></select></div>
+        </div>
+        <button onclick="startQuiz()">시험 시작</button>
+      </div>
+      <div id="quizArea" class="card quiz-box"></div>
+    </section>
+
+    <section id="stats" class="section">
+      <div class="card">
+        <h2>시험 통계</h2>
+        <div id="statsSummary" class="grid3"></div>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>정답률 원형 차트</h3><canvas id="pieChart"></canvas></div>
+        <div class="card"><h3>자주 틀린 단어 TOP 5</h3><canvas id="barChart"></canvas></div>
+      </div>
+      <div class="card"><h3>최근 시험 기록</h3><div id="historyTable"></div></div>
+    </section>
+  </main>
+
+<script>
+const defaultWords = [
+  {word:'apple', meaning:'사과', example:'I eat an apple every morning.', pronunciation:'애플', level:'초급', category:'초급', importance:'보통', memorized:false, wrongCount:0, createdAt:Date.now()-9000},
+  {word:'book', meaning:'책', example:'This book is interesting.', pronunciation:'북', level:'초급', category:'초급', importance:'보통', memorized:false, wrongCount:0, createdAt:Date.now()-8000},
+  {word:'travel', meaning:'여행하다', example:'I want to travel to Jeju.', pronunciation:'트래블', level:'중급', category:'여행 영어', importance:'중요', memorized:false, wrongCount:0, createdAt:Date.now()-7000},
+  {word:'meeting', meaning:'회의', example:'We have a meeting at ten.', pronunciation:'미팅', level:'중급', category:'비즈니스 영어', importance:'중요', memorized:false, wrongCount:0, createdAt:Date.now()-6000},
+  {word:'achieve', meaning:'성취하다', example:'You can achieve your goal.', pronunciation:'어치브', level:'고급', category:'시험 대비', importance:'매우 중요', memorized:false, wrongCount:0, createdAt:Date.now()-5000},
+  {word:'reservation', meaning:'예약', example:'I made a hotel reservation.', pronunciation:'레저베이션', level:'중급', category:'여행 영어', importance:'중요', memorized:false, wrongCount:0, createdAt:Date.now()-4000},
+  {word:'improve', meaning:'개선하다', example:'Practice helps you improve.', pronunciation:'임프루브', level:'중급', category:'시험 대비', importance:'중요', memorized:false, wrongCount:0, createdAt:Date.now()-3000},
+  {word:'customer', meaning:'고객', example:'The customer is satisfied.', pronunciation:'커스터머', level:'중급', category:'비즈니스 영어', importance:'중요', memorized:false, wrongCount:0, createdAt:Date.now()-2000}
+];
+let words = JSON.parse(localStorage.getItem('words') || 'null') || defaultWords;
+let wrongNotes = JSON.parse(localStorage.getItem('wrongNotes') || '[]');
+let histories = JSON.parse(localStorage.getItem('histories') || '[]');
+let quiz = {list:[], index:0, score:0, wrong:[], selected:null, mode:'choice', type:'meaning'};
+let pieChart, barChart;
+
+function save(){ localStorage.setItem('words', JSON.stringify(words)); localStorage.setItem('wrongNotes', JSON.stringify(wrongNotes)); localStorage.setItem('histories', JSON.stringify(histories)); }
+function showTab(id, btn){ document.querySelectorAll('.section').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active')); if(btn) btn.classList.add('active'); if(id==='list'){renderWords(); renderWrongNote();} if(id==='home') renderToday(); }
+function showTabById(id){ const btn=[...document.querySelectorAll('.tab-btn')].find(b=>b.textContent.includes(id==='add'?'추가':id==='quiz'?'시험':id==='list'?'목록':'홈')); showTab(id, btn); }
+function notice(msg){ return `<div class="notice">${msg}</div>`; }
+function card(w){ return `<div class="word-card"><h3>${w.word}</h3><p><b>뜻:</b> ${w.meaning}</p><p><b>예문:</b> ${w.example}</p><span class="badge">${w.pronunciation||'발음 없음'}</span><span class="badge">${w.level}</span><span class="badge">${w.category}</span><span class="badge ${w.importance.includes('중요')?'important':''}">${w.importance}</span><span class="badge ${w.memorized?'ok':''}">${w.memorized?'암기 완료':'미암기'}</span><span class="badge ${w.wrongCount>0?'wrong':''}">오답 ${w.wrongCount}회</span><br><button class="sub" onclick="toggleMemorized('${w.word}')">암기 상태 변경</button> <button class="danger" onclick="deleteWord('${w.word}')">삭제</button></div>`; }
+function renderToday(){ const list=[...words].sort(()=>Math.random()-.5).slice(0,3); document.getElementById('todayWords').innerHTML=list.map(card).join(''); }
+function renderWords(){ let q=document.getElementById('searchInput')?.value?.toLowerCase()||''; let sort=document.getElementById('sortSelect')?.value||'new'; let filter=document.getElementById('filterSelect')?.value||'all'; let arr=words.filter(w=>w.word.toLowerCase().includes(q)||w.meaning.includes(q));
+  if(filter==='memorized') arr=arr.filter(w=>w.memorized); if(filter==='notMemorized') arr=arr.filter(w=>!w.memorized); if(filter==='wrong') arr=arr.filter(w=>w.wrongCount>0); if(filter==='important') arr=arr.filter(w=>w.importance.includes('중요'));
+  const levelOrder={초급:1,중급:2,고급:3};
+  arr.sort((a,b)=> sort==='alpha'?a.word.localeCompare(b.word):sort==='korean'?a.meaning.localeCompare(b.meaning,'ko'):sort==='level'?levelOrder[a.level]-levelOrder[b.level]:sort==='wrong'?b.wrongCount-a.wrongCount:sort==='memorized'?Number(b.memorized)-Number(a.memorized):sort==='category'?a.category.localeCompare(b.category,'ko'):b.createdAt-a.createdAt);
+  document.getElementById('wordList').innerHTML=arr.length?arr.map(card).join(''):notice('표시할 단어가 없습니다.'); renderWrongNote(); }
+function renderWrongNote(){ const box=document.getElementById('wrongNote'); if(!box) return; if(!wrongNotes.length){ box.innerHTML=notice('아직 정오표에 저장된 단어가 없습니다.'); return; }
+  box.innerHTML=`<table><tr><th>틀린 단어</th><th>내 답</th><th>정답</th><th>뜻</th><th>오답 횟수</th></tr>${wrongNotes.map(n=>`<tr><td>${n.word}</td><td>${n.myAnswer}</td><td>${n.answer}</td><td>${n.meaning}</td><td>${n.wrongCount}${n.wrongCount>=3?' 집중 복습':''}</td></tr>`).join('')}</table>`; }
+function addWord(){ const w={word:word.value.trim(), meaning:meaning.value.trim(), example:example.value.trim(), category:category.value, importance:importance.value, memorized:memorized.value==='true', level:level.value, pronunciation:'', wrongCount:0, createdAt:Date.now()};
+  if(!w.word||!w.meaning){ addMsg.innerHTML=notice('영어 단어와 한글 뜻은 꼭 입력해주세요.'); return; }
+  if(words.some(x=>x.word.toLowerCase()===w.word.toLowerCase())){ addMsg.innerHTML=notice('이미 등록된 단어입니다.'); return; }
+  words.push(w); save(); addMsg.innerHTML=notice('단어가 저장되었습니다.'); ['word','meaning','example'].forEach(id=>document.getElementById(id).value=''); renderWords(); renderToday(); }
+function toggleMemorized(wordText){ const w=words.find(x=>x.word===wordText); if(w){w.memorized=!w.memorized; save(); renderWords(); renderToday();} }
+function deleteWord(wordText){ words=words.filter(w=>w.word!==wordText); wrongNotes=wrongNotes.filter(n=>n.word!==wordText); save(); renderWords(); renderToday(); }
+function startQuiz(){ quiz.type=quizType.value; quiz.mode=answerMode.value; let pool=quiz.type==='wrong'?words.filter(w=>w.wrongCount>0):[...words]; if(!pool.length){quizArea.innerHTML=notice('시험을 볼 단어가 없습니다.');return;} let count=quizCount.value==='all'?pool.length:Number(quizCount.value); quiz.list=pool.sort(()=>Math.random()-.5).slice(0,count); quiz.index=0; quiz.score=0; quiz.wrong=[]; renderQuiz(); }
+function renderQuiz(){ const area=document.getElementById('quizArea'); if(quiz.index>=quiz.list.length){ finishQuiz(); return; } const w=quiz.list[quiz.index]; let askType=quiz.type==='random'?(Math.random()>.5?'meaning':'word'):quiz.type; quiz.currentAsk=askType; let question=askType==='word'?w.meaning:w.word; let answer=askType==='word'?w.word:w.meaning; quiz.answer=answer; quiz.selected=null;
+  let html=`<p>진행률: ${quiz.index+1} / ${quiz.list.length}</p><div class="question">${question}</div>`;
+  if(quiz.mode==='choice'){
+    let choices=[answer,...words.filter(x=>x.word!==w.word).sort(()=>Math.random()-.5).slice(0,3).map(x=>askType==='word'?x.word:x.meaning)].sort(()=>Math.random()-.5);
+    html+=`<div class="options">${choices.map(c=>`<button class="option-btn" onclick="selectChoice(this,'${String(c).replace(/'/g,"\\'")}')">${c}</button>`).join('')}</div><br><button onclick="submitQuiz()">다음 문제</button>`;
+  } else {
+    html+=`<input id="textAnswer" placeholder="정답을 입력하세요"><br><br><button onclick="submitQuiz()">다음 문제</button>`;
+  }
+  area.innerHTML=html; }
+function selectChoice(btn,val){ document.querySelectorAll('.option-btn').forEach(b=>b.classList.remove('selected')); btn.classList.add('selected'); quiz.selected=val; }
+function submitQuiz(){ const w=quiz.list[quiz.index]; const my=quiz.mode==='choice'?quiz.selected:(document.getElementById('textAnswer').value.trim()); if(!my){ alert('답을 선택하거나 입력해주세요.'); return; } const ok=String(my).trim().toLowerCase()===String(quiz.answer).trim().toLowerCase(); if(ok) quiz.score++; else { w.wrongCount=(w.wrongCount||0)+1; const note={word:w.word,myAnswer:my,answer:quiz.answer,meaning:w.meaning,example:w.example,wrongCount:w.wrongCount}; wrongNotes=wrongNotes.filter(n=>n.word!==w.word); wrongNotes.push(note); quiz.wrong.push(note); } quiz.index++; save(); renderQuiz(); }
+function finishQuiz(){ const total=quiz.list.length, correct=quiz.score, wrong=total-correct, rate=Math.round(correct/total*100); histories.unshift({date:new Date().toLocaleString('ko-KR'), total, correct, wrong, rate}); histories=histories.slice(0,20); save(); quizArea.innerHTML=`<h2>시험 결과</h2><div class="big-number">${rate}점</div><p>총 ${total}문제 / 정답 ${correct}개 / 오답 ${wrong}개</p>${quiz.wrong.length?'<h3>틀린 단어</h3>'+quiz.wrong.map(n=>`<p><b>${n.word}</b> - 정답: ${n.answer}, 내 답: ${n.myAnswer}</p>`).join(''):notice('모두 맞혔습니다. 훌륭합니다!')}<button onclick="startQuiz()">다시 시험 보기</button>`; }
+function renderStats(){ const total=histories.reduce((s,h)=>s+h.total,0); const correct=histories.reduce((s,h)=>s+h.correct,0); const wrong=histories.reduce((s,h)=>s+h.wrong,0); const rate=total?Math.round(correct/total*100):0; statsSummary.innerHTML=`<div class="card"><p>총 문제 수</p><div class="big-number">${total}</div></div><div class="card"><p>정답률</p><div class="big-number">${rate}%</div></div><div class="card"><p>오답 수</p><div class="big-number">${wrong}</div></div>`;
+  historyTable.innerHTML=histories.length?`<table><tr><th>날짜</th><th>총 문제</th><th>정답</th><th>오답</th><th>정답률</th></tr>${histories.map(h=>`<tr><td>${h.date}</td><td>${h.total}</td><td>${h.correct}</td><td>${h.wrong}</td><td>${h.rate}%</td></tr>`).join('')}</table>`:notice('아직 시험 기록이 없습니다.');
+  if(pieChart) pieChart.destroy(); if(barChart) barChart.destroy();
+  pieChart=new Chart(document.getElementById('pieChart'),{type:'pie',data:{labels:['정답','오답'],datasets:[{data:[correct,wrong]}]}});
+  const top=[...words].sort((a,b)=>b.wrongCount-a.wrongCount).slice(0,5);
+  barChart=new Chart(document.getElementById('barChart'),{type:'bar',data:{labels:top.map(w=>w.word),datasets:[{label:'오답 횟수',data:top.map(w=>w.wrongCount)}]},options:{scales:{y:{beginAtZero:true}}}});
+}
+renderToday(); renderWords();
+</script>
+</body>
+</html>
